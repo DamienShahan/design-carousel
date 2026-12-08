@@ -13,20 +13,10 @@ const icons = {
 function icon(key) {
   return '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[key]+'</svg>';
 }
-const types = Object.keys(categories);
-const current = Object.fromEntries(types.map(type => [type, collection[type][0]]));
-const locked = new Set();
+const state = createCarouselState(collection, pairScore);
+const {types, current, locked, isOptional, scoreAgainstLocks, available, navigation} = state;
 const rows = document.querySelector("#rows");
 
-function scoreAgainstLocks(type, piece) {
-  return Math.max(0,...[...locked].filter(key => key !== type).map(key => pairScore(piece,current[key])));
-}
-function available(type) {
-  return collection[type].filter(piece => piece === current[type] || scoreAgainstLocks(type,piece) < 2);
-}
-function neighbour(options, piece, offset) {
-  return options[(options.indexOf(piece) + offset + options.length) % options.length];
-}
 function badge(score) {
   const {label,symbol,css} = levels[score];
   return '<span class="match '+css+'"><b aria-hidden="true">'+symbol+'</b> '+label+'</span>';
@@ -35,12 +25,12 @@ function imageOf(piece) {
   if (piece.skipped) return '<span class="no-piece" aria-hidden="true">—</span>';
   return '<img draggable="false" src="assets/garments/'+piece.image+'.webp" alt="">';
 }
-function pieceCard(type, piece) {
+function pieceCard(type, piece, position) {
   const selected = current[type] === piece;
   const details = [piece.fit && piece.fit+" fit", piece.material].filter(Boolean);
   const meta = piece.skipped ? "Omit this category" : '<span class="detail"><i class="colour-dot" style="--piece-color:'+colours[piece.colour]+'"></i>'+piece.colour+'</span>'+
     details.map(detail => '<span class="detail">'+detail+'</span>').join("");
-  return '<button class="piece-card" data-action="pick" data-index="'+collection[type].indexOf(piece)+'" aria-pressed="'+selected+'"'+(locked.has(type)?' disabled':'')+'>'+
+  return '<button class="piece-card" data-position="'+position+'" data-action="pick" data-index="'+collection[type].indexOf(piece)+'" aria-pressed="'+selected+'"'+(locked.has(type)?' disabled':'')+'>'+
     '<span class="thumb">'+imageOf(piece)+'</span><span class="card-copy"><span class="name">'+piece.name+'</span>'+
     '<span class="piece-details">'+meta+'</span></span>'+(selected?'<span class="selected-mark" aria-hidden="true">✓</span>':'')+'</button>';
 }
@@ -48,23 +38,19 @@ function renderRow(type) {
   const piece = current[type];
   const options = available(type);
   const isLocked = locked.has(type);
-  const disabled = isLocked || options.length === 1 ? " disabled" : "";
-  // Both arrows reach the same neighbour when only two pieces qualify.
-  const adjacent = neighbour(options,piece,1);
-  const visible = isLocked || options.length === 1
-    ? [piece]
-    : [...new Set([neighbour(options,piece,-1), piece, adjacent])];
+  const {prev, next} = navigation(type);
+  const visible = [[prev,"prev"], [piece,"current"], [next,"next"]].filter(([item]) => item);
   const feedback = !piece.skipped && [...locked].some(key => key !== type && !current[key].skipped);
   const noOthers = !isLocked && options.every(item => item === piece || item.skipped);
   const noun = categories[type].toLowerCase();
-  const arrow = (action,label) => '<button class="arrow" data-action="'+action+'" aria-label="'+label+' '+noun+'"'+disabled+'>'+icon(action)+'</button>';
-  const lockButton = '<button class="lock-toggle" data-action="lock" aria-label="Lock '+noun+'" aria-pressed="'+isLocked+'">'+icon(isLocked?"lock":"unlock")+(isLocked?"Locked":"Lock")+'</button>';
+  const arrow = (action,label) => '<button class="arrow" data-action="'+action+'" aria-label="'+label+' '+noun+'"'+(!(action === "prev" ? prev : next)?' disabled':'')+'>'+icon(action)+'</button>';
+  const lockButton = '<button class="lock-toggle" data-action="lock" aria-label="Lock '+noun+'" aria-pressed="'+isLocked+'"'+(piece.skipped?' disabled':'')+'>'+icon(isLocked?"lock":"unlock")+(isLocked?"Locked":"Lock")+'</button>';
   return '<article class="piece-row" data-type="'+type+'" aria-labelledby="category-'+type+'">'+
     '<div class="row-label"><h3 tabindex="-1" id="category-'+type+'">'+categories[type]+'</h3>'+lockButton+
-    '<button class="omit" data-action="omit" aria-label="Choose None for '+noun+'"'+(isLocked || piece.skipped?' disabled':'')+'>None</button>'+
+    (isOptional(type) ? '<button class="omit" data-action="omit" aria-label="Choose None for '+noun+'"'+(isLocked || piece.skipped?' disabled':'')+'>None</button>' : '')+
     (feedback ? badge(scoreAgainstLocks(type,piece)) : '')+'</div>'+
-    '<div class="carousel">'+arrow("prev","Previous")+'<div class="track">'+visible.map(item=>pieceCard(type,item)).join("")+'</div>'+arrow("next","Next")+'</div>'+
-    (noOthers ? '<p class="empty">Unlock a piece to see more options.</p>' : '')+'</article>';
+    '<div class="carousel">'+arrow("prev","Previous")+'<div class="track">'+visible.map(([item,position])=>pieceCard(type,item,position)).join("")+'</div>'+arrow("next","Next")+'</div>'+
+    (noOthers ? '<p class="empty">No other '+noun+' options match the locked pieces. '+(isOptional(type) && !piece.skipped?'Choose None, or unlock a piece to see more.':'Unlock a piece to see more options.')+'</p>' : '')+'</article>';
 }
 function render(message = "") {
   const items = types.map(type => current[type]).filter(piece => !piece.skipped);
@@ -81,25 +67,13 @@ function render(message = "") {
   if (message) document.querySelector("#announcement").textContent = message+". "+(items.length >= 2 ? levels[score].label+" overall." : prompt+".");
 }
 function change(type, action, focus, index) {
-  const options = available(type);
-  if (action === "lock") {
-    if (locked.has(type)) locked.delete(type);
-    else locked.add(type);
-  } else {
-    if (locked.has(type)) return;
-    if (action === "pick") {
-      const choice = collection[type][index];
-      if (!options.includes(choice)) return;
-      current[type] = choice;
-    } else if (action === "omit") current[type] = none;
-    else current[type] = neighbour(options,current[type],action === "next" ? 1 : -1);
-  }
+  if (!state.change(type, action, index)) return;
   const selection = current[type].skipped ? categories[type]+": None" : current[type].name;
   render(selection + (action === "lock" ? (locked.has(type)?" locked":" unlocked") : " selected"));
   if (focus) {
     const row = rows.querySelector('[data-type="'+type+'"]');
     const selector = action === "pick" || action === "omit" ? '.piece-card[aria-pressed=true]' : '[data-action="'+action+'"]:enabled';
-    (row.querySelector(selector) || row.querySelector('[data-action="lock"]')).focus();
+    (row.querySelector(selector) || row.querySelector('[data-action="next"]:enabled') || row.querySelector('[data-action="lock"]:enabled') || row.querySelector('.piece-card[aria-pressed=true]:enabled') || row.querySelector('h3')).focus();
   }
 }
 rows.addEventListener("keydown", event => {

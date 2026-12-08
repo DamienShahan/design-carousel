@@ -1,6 +1,6 @@
 # TR-001 — Compatibility rules and garment catalogue
 
-- Status: done (pending PR approval and merge)
+- Status: done
 - Priority: P0
 
 ## Context
