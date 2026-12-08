@@ -1,0 +1,96 @@
+name: Deploy Threadroom
+
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: Target stage for manual deployment
+        required: true
+        default: dev
+        type: choice
+        options: [dev, qa, prod, all]
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review]
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    # Never give deployment credentials to an external fork PR.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    name: Deploy to ${{ matrix.stage }}
+    runs-on: ubuntu-latest
+    environment: ${{ matrix.stage }}
+    concurrency:
+      group: deploy-${{ matrix.stage }}
+      cancel-in-progress: false
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        stage: ${{ fromJSON(github.event_name == 'workflow_dispatch' && (inputs.stage == 'all' && '["dev","qa","prod"]' || format('["{0}"]', inputs.stage)) || github.event_name == 'pull_request' && '["dev"]' || startsWith(github.ref, 'refs/tags/v') && '["prod"]' || '["qa"]') }}
+
+    steps:
+      - name: Checkout deployment source
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - name: Validate static website
+        run: |
+          set -euo pipefail
+          test -f website/index.html
+          test -f website/styles.css
+          test -f website/studio.js
+          test -d website/assets
+          node --check website/studio.js
+
+      - name: Configure SSH and deploy
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ vars.DEPLOY_PORT }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+          DEPLOY_STAGE: ${{ matrix.stage }}
+        run: |
+          set -euo pipefail
+          : "${DEPLOY_SSH_KEY:?DEPLOY_SSH_KEY secret is required}"
+          : "${DEPLOY_KNOWN_HOSTS:?DEPLOY_KNOWN_HOSTS variable is required}"
+          : "${DEPLOY_HOST:?DEPLOY_HOST variable is required}"
+          : "${DEPLOY_USER:?DEPLOY_USER variable is required}"
+          : "${DEPLOY_PORT:?DEPLOY_PORT variable is required}"
+          : "${DEPLOY_PATH:?DEPLOY_PATH variable is required}"
+
+          [[ "$DEPLOY_HOST" =~ ^[a-zA-Z0-9.-]+$ ]]
+          [[ "$DEPLOY_USER" =~ ^[a-zA-Z0-9_-]+$ ]]
+          [[ "$DEPLOY_PORT" =~ ^[0-9]+$ ]]
+          DEPLOY_ROOT_PATH="${DEPLOY_PATH%/}"
+          case "$DEPLOY_STAGE:$DEPLOY_ROOT_PATH" in
+            dev:www/htdocs/w021b612/threadroom/dev|qa:www/htdocs/w021b612/threadroom/qa|prod:www/htdocs/w021b612/threadroom/prod)
+              ;;
+            *)
+              echo "Refusing unsafe deployment path for Threadroom $DEPLOY_STAGE." >&2
+              exit 1
+              ;;
+          esac
+
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" "mkdir -p '$DEPLOY_ROOT_PATH'"
+
+          # Deploy only website contents. Preserve unrelated server files.
+          rsync -az --exclude='.htaccess' --exclude='.well-known/' \
+            -e "ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -i ~/.ssh/deploy_key -p $DEPLOY_PORT" \
+            website/ "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_ROOT_PATH/"
