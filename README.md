@@ -6,7 +6,7 @@ Threadroom is an interactive menswear outfit studio. Browse shirts, midlayers, t
 
 ## Try it
 
-[Open the development studio](http://threadroom-dev.better-parse.com/)
+[Open the development studio](https://threadroom-dev.better-parse.com/)
 
 - Swipe, click a card, or use the arrow keys to browse a category.
 - Lock garments to filter the remaining choices without changing your current outfit.
@@ -28,6 +28,7 @@ Run the model regression tests with Node.js:
 ```sh
 node tests/compatibility.test.cjs
 node tests/carousel-state.test.cjs
+node tests/match-feedback.test.cjs
 ```
 
 ## Project structure

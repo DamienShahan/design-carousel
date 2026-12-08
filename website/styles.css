@@ -114,3 +114,7 @@ dialog::backdrop{background:#24302666}dialog h2{margin:5px 30px 10px 0;font-size
   .intro{flex-direction:column}
   .look-preview a{--size:48px}
 }
+
+.match-summary{font-size:13px;color:var(--muted);line-height:1.5;margin:0 0 12px}
+.match-reasons{margin:0;padding:0;list-style:none;display:grid;gap:4px;color:var(--muted);font-size:12px;line-height:1.45}
+.match-reasons b{font-weight:650;color:var(--ink)}

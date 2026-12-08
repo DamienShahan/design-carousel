@@ -14,7 +14,7 @@ function icon(key) {
   return '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[key]+'</svg>';
 }
 const state = createCarouselState(collection, pairScore);
-const {types, current, locked, isOptional, scoreAgainstLocks, available, navigation} = state;
+const {types, current, locked, isOptional, available, navigation} = state;
 const rows = document.querySelector("#rows");
 
 function badge(score) {
@@ -34,13 +34,13 @@ function pieceCard(type, piece, position) {
     '<span class="thumb">'+imageOf(piece)+'</span><span class="card-copy"><span class="name">'+piece.name+'</span>'+
     '<span class="piece-details">'+meta+'</span></span>'+(selected?'<span class="selected-mark" aria-hidden="true">✓</span>':'')+'</button>';
 }
-function renderRow(type) {
+function renderRow(type, outfit) {
   const piece = current[type];
   const options = available(type);
   const isLocked = locked.has(type);
   const {prev, next} = navigation(type);
   const visible = [[prev,"prev"], [piece,"current"], [next,"next"]].filter(([item]) => item);
-  const feedback = !piece.skipped && [...locked].some(key => key !== type && !current[key].skipped);
+  const feedback = outfit.rows[type];
   const noOthers = !isLocked && options.every(item => item === piece || item.skipped);
   const noun = categories[type].toLowerCase();
   const arrow = (action,label) => '<button class="arrow" data-action="'+action+'" aria-label="'+label+' '+noun+'"'+(!(action === "prev" ? prev : next)?' disabled':'')+'>'+icon(action)+'</button>';
@@ -48,23 +48,28 @@ function renderRow(type) {
   return '<article class="piece-row" data-type="'+type+'" aria-labelledby="category-'+type+'">'+
     '<div class="row-label"><h3 tabindex="-1" id="category-'+type+'">'+categories[type]+'</h3>'+lockButton+
     (isOptional(type) ? '<button class="omit" data-action="omit" aria-label="Choose None for '+noun+'"'+(isLocked || piece.skipped?' disabled':'')+'>None</button>' : '')+
-    (feedback ? badge(scoreAgainstLocks(type,piece)) : '')+'</div>'+
+    (feedback ? badge(feedback.score) : '')+'</div>'+
+    (feedback && feedback.conflicts.length ? '<ul class="match-reasons">'+feedback.conflicts.map(({other,score,reason})=>'<li><b>'+levels[score].label+':</b> '+current[other].name+' · '+reason+'.</li>').join("")+'</ul>' : '')+
     '<div class="carousel">'+arrow("prev","Previous")+'<div class="track">'+visible.map(([item,position])=>pieceCard(type,item,position)).join("")+'</div>'+arrow("next","Next")+'</div>'+
     (noOthers ? '<p class="empty">No other '+noun+' options match the locked pieces. '+(isOptional(type) && !piece.skipped?'Choose None, or unlock a piece to see more.':'Unlock a piece to see more options.')+'</p>' : '')+'</article>';
 }
 function render(message = "") {
-  const items = types.map(type => current[type]).filter(piece => !piece.skipped);
-  const score = Math.max(0,...items.flatMap((piece,i)=>items.slice(i+1).map(other=>pairScore(piece,other))));
-  const prompt = items.length === 0 ? "Choose two pieces to compare" : "Choose one more piece to compare";
-  document.querySelector("#verdict").innerHTML = items.length >= 2 ? badge(score) : '<span class="match neutral">'+prompt+'</span>';
+  const outfit = describeOutfit(current, pairMatch);
+  const {score, count, conflicts} = outfit;
+  const prompt = count === 0 ? "Choose two pieces to compare" : "Choose one more piece to compare";
+  document.querySelector("#verdict").innerHTML = count >= 2 ? badge(score) : '<span class="match neutral">'+prompt+'</span>';
+  const strongest = conflicts[0];
+  document.querySelector("#match-summary").textContent = strongest
+    ? current[strongest.type].name+" + "+current[strongest.other].name+": "+strongest.reason+"."+(conflicts.length > 1 ? " "+(conflicts.length-1)+" other pair"+(conflicts.length===2?"":"s")+" to consider (see marked rows)." : "")
+    : count >= 2 ? "All selected pieces coordinate well." : prompt+".";
   document.querySelector("#lock-count").textContent = locked.size+" of "+types.length+" locked";
-  rows.innerHTML = types.map(renderRow).join("");
+  rows.innerHTML = types.map(type => renderRow(type,outfit)).join("");
   document.querySelector("#look-preview").innerHTML = types.map(type => {
     const piece = current[type];
     const label = categories[type] + ": " + piece.name;
     return '<a href="#category-'+type+'" title="'+label+'" aria-label="'+label+'">'+imageOf(piece)+'</a>';
   }).join("");
-  if (message) document.querySelector("#announcement").textContent = message+". "+(items.length >= 2 ? levels[score].label+" overall." : prompt+".");
+  if (message) document.querySelector("#announcement").textContent = message+". "+(count >= 2 ? levels[score].label+" overall." : prompt+".");
 }
 function change(type, action, focus, index) {
   if (!state.change(type, action, index)) return;
