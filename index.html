@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f9f8f4">
+  <title>Outfit studio · Threadroom</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="studio.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell nav">
+      <a class="wordmark" href="./index.html" aria-label="Threadroom home">
+        <svg viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.5" transform="rotate(-35 20 20)"><rect x="5" y="8" width="14" height="25" rx="7"/><rect x="13" y="8" width="14" height="25" rx="7"/><rect x="21" y="8" width="14" height="25" rx="7"/></g></svg>
+        Threadroom
+      </a>
+      <div class="nav-links"><a href="#studio" aria-current="page">Outfit studio</a><button data-open="guide" class="guide-link"><i data-icon="book"></i> Field guide</button></div>
+    </div>
+  </header>
+  <main id="studio" class="shell">
+    <div class="intro">
+      <div><h1>Outfit studio</h1><p>Swipe or choose a piece in each row. Lock the ones you want to keep.</p></div>
+      <button class="primary" data-open="personal"><i data-icon="plus"></i> Add a piece</button>
+    </div>
+    <section class="selection" aria-labelledby="pieces-title">
+      <div class="section-title">
+        <h2 id="pieces-title">Piece carousel</h2>
+        <div class="outfit-status"><span class="lock-count"><i data-icon="lock"></i> <span id="lock-count"></span></span><span class="overall"><span class="sr-only">Overall outfit match</span><span id="verdict"></span></span></div>
+      </div>
+      <div class="rows" id="rows"></div>
+    </section>
+    <p class="sr-only" role="status" id="announcement"></p>
+  </main>
+  <dialog id="guide" aria-labelledby="guide-title">
+    <button class="close" aria-label="Close field guide" data-close><i data-icon="close"></i></button>
+    <h2 id="guide-title">Field guide</h2>
+    <p>Browse one row at a time. Choose None for any category you want to leave out of the outfit. Lock a piece to keep it and see which alternatives work with it. Unlock it to browse again.</p>
+    <div class="guide-entry"><span class="match good">✓ Good match</span><p>The pieces work well together in colour and style.</p></div>
+    <div class="guide-entry"><span class="match possible">~ Possible match</span><p>A colour or dressiness difference stands out. These pieces are still available to try.</p></div>
+    <div class="guide-entry"><span class="match weak">! Weak match</span><p>Try changing one of the marked pieces. You can also keep it locked.</p></div>
+  </dialog>
+  <dialog id="personal" aria-labelledby="personal-title">
+    <button class="close" aria-label="Close add a piece" data-close><i data-icon="close"></i></button>
+    <h2 id="personal-title">Add a piece</h2>
+    <p>Describe something you own, then check its details.</p>
+    <form id="personal-form">
+      <label>Description<input required maxlength="70" name="description" placeholder="My light blue striped shirt"></label>
+      <div class="form-grid"><label>Garment type<select name="type"></select></label><label>Colour<select name="colour"></select></label></div>
+      <div class="form-grid"><label>Fit<select name="fit"><option value="">Unspecified</option></select></label><label>Material<select name="material"><option value="">Unspecified</option></select></label></div>
+      <div class="form-grid"><label>Pattern<select name="pattern"><option>Plain</option><option>Striped</option><option>Checked</option><option>Printed</option></select></label><label>Style<select name="style"><option value="1">Everyday</option><option value="0">Sporty</option><option value="2">Smart</option></select></label></div>
+      <button class="primary" type="submit"><i data-icon="lock"></i> Use and lock</button>
+    </form>
+  </dialog>
+</body>
+</html>

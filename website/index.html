@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f9f8f4">
+  <meta name="description" content="Build an everyday outfit from the Threadroom collection. Browse each row, lock your favourite pieces, and see how they work together.">
+  <title>Outfit studio · Threadroom</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="studio.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell nav">
+      <a class="wordmark" href="./index.html" aria-label="Threadroom home">
+        <svg viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.5" transform="rotate(-35 20 20)"><rect x="5" y="8" width="14" height="25" rx="7"/><rect x="13" y="8" width="14" height="25" rx="7"/><rect x="21" y="8" width="14" height="25" rx="7"/></g></svg>
+        Threadroom
+      </a>
+      <div class="nav-links"><a href="#studio" aria-current="page">Outfit studio</a><button data-open="guide" class="guide-link"><i data-icon="book"></i> Field guide</button></div>
+    </div>
+  </header>
+  <main id="studio" class="shell">
+    <div class="intro">
+      <div><h1>Outfit studio</h1><p>Browse the collection. Lock the pieces you want to wear.</p></div>
+      <nav class="look-preview" id="look-preview" aria-label="Current outfit, jump to a category"></nav>
+    </div>
+    <section class="selection" aria-labelledby="pieces-title">
+      <div class="section-title">
+        <h2 id="pieces-title">Piece carousel</h2>
+        <div class="outfit-status"><span class="lock-count"><i data-icon="lock"></i> <span id="lock-count"></span></span><span class="overall"><span class="sr-only">Overall outfit match</span><span id="verdict"></span></span></div>
+      </div>
+      <div class="rows" id="rows"></div>
+      <noscript>Enable JavaScript to browse the outfit carousel.</noscript>
+    </section>
+    <p class="sr-only" role="status" id="announcement"></p>
+  </main>
+  <dialog id="guide" aria-labelledby="guide-title">
+    <button class="close" aria-label="Close field guide" data-close><i data-icon="close"></i></button>
+    <h2 id="guide-title">Field guide</h2>
+    <p>Swipe, select a card, or use the arrow keys on a row to change its piece. Choose None for any category you want to leave out of the outfit. Lock a piece to keep it and see which alternatives work with it. Unlock it to browse again.</p>
+    <div class="guide-entry"><span class="match good">✓ Good match</span><p>The pieces work well together in colour and style.</p></div>
+    <div class="guide-entry"><span class="match possible">~ Possible match</span><p>A colour or dressiness difference stands out. These pieces are still available to try.</p></div>
+    <div class="guide-entry"><span class="match weak">! Weak match</span><p>Try changing one of the marked pieces. You can also keep it locked.</p></div>
+  </dialog>
+</body>
+</html>
