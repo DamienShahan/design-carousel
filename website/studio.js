@@ -1,20 +1,3 @@
-const colours = {
-  White: "#f4f2eb", "Light blue": "#b2c6dd", Olive: "#535943", Navy: "#293444",
-  Oatmeal: "#cfc4aa", Green: "#344c3e", Stone: "#c8b99b", Indigo: "#344358",
-  Grey: "#a6a69f", Brown: "#62422f", Black: "#363632", Tan: "#b49265"
-};
-const categories = {shirt:"Shirt", layer:"Midlayer", belt:"Belt", trousers:"Trousers", shoes:"Shoes"};
-function garment(image, name, colour, style, material, fit) {
-  return {image, name, colour, style, material, fit};
-}
-const none = {name:"None", skipped:true};
-const collection = {
-  shirt: [garment("oxford","Oxford shirt","White",1,"Oxford cotton","Regular"), garment("striped-shirt","Striped Oxford shirt","Light blue",1,"Oxford cotton","Slim"), none, garment("overshirt","Cotton overshirt","Olive",1,"Cotton twill","Relaxed")],
-  layer: [garment("navy-crew","Crewneck sweatshirt","Navy",1,"Cotton jersey","Regular"), garment("oat-knit","Knitted crewneck","Oatmeal",1,"Wool knit","Regular"), none, garment("green-crew","Fleece sweatshirt","Green",0,"Fleece","Relaxed")],
-  trousers: [garment("chinos","Stone chinos","Stone",1,"Cotton twill","Regular"), garment("jeans","Straight-leg jeans","Indigo",1,"Denim","Straight"), none, garment("joggers","Grey joggers","Grey",0,"Fleece","Tapered")],
-  belt: [garment("brown-belt","Leather belt","Brown",1,"Leather"), garment("black-belt","Dress belt","Black",2,"Leather"), garment("woven-belt","Woven belt","Tan",1,"Woven fabric"), none],
-  shoes: [garment("loafers","Penny loafers","Brown",2,"Leather"), garment("sneakers","Leather sneakers","White",0,"Leather"), none, garment("boots","Suede desert boots","Tan",1,"Suede")]
-};
 const levels = [
   {label:"Good match", symbol:"✓", css:"good"},
   {label:"Possible match", symbol:"~", css:"possible"},
@@ -35,13 +18,6 @@ const current = Object.fromEntries(types.map(type => [type, collection[type][0]]
 const locked = new Set();
 const rows = document.querySelector("#rows");
 
-function pairScore(a,b) {
-  if (a.skipped || b.skipped) return 0;
-  if (Math.abs(a.style-b.style) === 2) return 2;
-  if (Math.abs(a.style-b.style) === 1 && Math.min(a.style,b.style) === 0) return 1;
-  if ([a.colour,b.colour].includes("Black") && [a.colour,b.colour].includes("Brown")) return 1;
-  return 0;
-}
 function scoreAgainstLocks(type, piece) {
   return Math.max(0,...[...locked].filter(key => key !== type).map(key => pairScore(piece,current[key])));
 }
