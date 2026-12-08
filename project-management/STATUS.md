@@ -12,7 +12,7 @@ The repository already implements a static five-row carousel with default comple
 
 | ID | Task | Priority | Status |
 |---|---|---|---|
-| TR-001 | [Compatibility rules and garment catalogue](backlog/TR-001-compatibility-rules-and-garment-catalogue.md) | P0 | backlog |
+| TR-001 | [Compatibility rules and garment catalogue](done/TR-001-compatibility-rules-and-garment-catalogue.md) | P0 | done on merge |
 | TR-002 | [Carousel selection and lock edge cases](backlog/TR-002-carousel-selection-and-lock-edge-cases.md) | P0 | backlog |
 | TR-003 | [Explain match feedback at a glance](backlog/TR-003-explain-match-feedback-at-a-glance.md) | P0 | backlog |
 | TR-004 | [Visual carousel polish and mobile interaction](backlog/TR-004-visual-carousel-polish-and-mobile-interaction.md) | P1 | backlog |
@@ -22,7 +22,7 @@ The repository already implements a static five-row carousel with default comple
 
 ## Recommended order
 
-TR-001 → TR-002 → TR-003, then TR-004 and TR-005, and complete TR-006 before demo sign-off. Tests may start alongside the earlier tasks.
+TR-002 → TR-003, then TR-004 and TR-005, and complete TR-006 before demo sign-off. Tests may start alongside the earlier tasks.
 
 ## Working agreement
 
