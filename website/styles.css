@@ -47,12 +47,14 @@ h2{font-size:29px;letter-spacing:-.045em;line-height:1.2}
 .lock-toggle .icon{width:14px;height:14px}
 .omit:hover:enabled,.lock-toggle:hover,.lock-toggle[aria-pressed=true]{background:#e5ebdf;color:var(--forest);border-color:#a2b399}
 .carousel{display:grid;grid-template-columns:32px minmax(0,1fr) 32px;align-items:center;gap:10px}
-.track{display:grid;grid-auto-flow:row dense;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:12px;touch-action:pan-y;user-select:none}
+.track{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:12px;touch-action:pan-y;user-select:none}
 .arrow,.close{display:grid;place-items:center}
 .arrow{width:32px;height:40px;border-radius:8px;color:var(--forest)}
 .arrow:hover:enabled,.close:hover{background:#e9ece2}
 .piece-card{position:relative;display:flex;align-items:center;gap:12px;min-width:0;text-align:left;padding:10px;border:1px solid #dddfd4;background:#fffefa;border-radius:10px}
 .piece-card:hover:enabled{border-color:#9aa991}
+.piece-card[data-position=prev]{grid-column:1;grid-row:1}
+.piece-card[data-position=next]{grid-column:3;grid-row:1}
 .piece-card[aria-pressed=true]{grid-column:2;grid-row:1;background:#edf1e6;border-color:#738c67}
 .piece-card:disabled{opacity:1}
 .selected-mark{position:absolute;top:6px;right:6px;display:grid;place-items:center;width:15px;height:15px;border-radius:50%;background:var(--forest);color:white;font-size:11px}
